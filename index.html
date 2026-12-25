@@ -10,7 +10,10 @@
 <title>日语答题复习 · 第19–28课</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<style>:root{
+<style>/* LXGW WenKai, SIL Open Font License 1.1 */
+@font-face{font-family:"LXGW WenKai";src:url("fonts/LXGWWenKai-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"LXGW WenKai";src:url("fonts/LXGWWenKai-Medium.woff2") format("woff2");font-weight:600;font-style:normal;font-display:swap}
+:root{
   --navy:#17324d;--ink:#1e2a38;--muted:#6d7a89;--bg:#f3f6fa;--card:#fff;
   --line:#dfe6ef;--accent:#d96545;--accent2:#f4a261;--green:#2e7d5b;
   --green-bg:#e9f5ef;--red:#c0392b;--red-bg:#fdecea;--soft:#f8fafc;
@@ -18,7 +21,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Yu Gothic UI","Microsoft YaHei",sans-serif;
+  font-family:"LXGW WenKai","LXGW WenKai Screen",-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Yu Gothic UI","Microsoft YaHei",sans-serif;
   font-size:16px;line-height:1.65}
 html{height:100%}
 body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;}
@@ -76,11 +79,11 @@ select:focus,input:focus{border-color:#7fa8c9;box-shadow:0 0 0 3px rgba(127,168,
 .quiz-progress{height:8px;background:#e4eaf1;border-radius:999px;overflow:hidden;margin:6px 0 12px}
 .quiz-progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--green),#58a886);width:0;transition:width .25s}
 .q-meta{margin-bottom:6px}
-.q-prompt{font-size:19px;line-height:1.75;margin:10px 0 4px;font-family:"Yu Mincho","Hiragino Mincho ProN","Microsoft YaHei",serif;font-weight:600;white-space:pre-wrap;word-break:break-word}
-.q-prompt.zh{font-family:-apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif;font-size:18px}
+.q-prompt{font-size:19px;line-height:1.75;margin:10px 0 4px;font-family:"LXGW WenKai","LXGW WenKai Screen","Yu Mincho","Hiragino Mincho ProN","Microsoft YaHei",serif;font-weight:600;white-space:pre-wrap;word-break:break-word}
+.q-prompt.zh{font-family:"LXGW WenKai","LXGW WenKai Screen",-apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif;font-size:18px}
 .q-tr{font-size:13px;color:var(--muted);margin:2px 0 10px}
-.passage{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0 12px;white-space:pre-wrap;line-height:1.9;font-family:"Yu Mincho","Hiragino Mincho ProN","Microsoft YaHei",serif}
-.passage summary{cursor:pointer;font-family:-apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif;font-weight:700;color:var(--navy);margin-bottom:6px}
+.passage{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0 12px;white-space:pre-wrap;line-height:1.9;font-family:"LXGW WenKai","LXGW WenKai Screen","Yu Mincho","Hiragino Mincho ProN","Microsoft YaHei",serif}
+.passage summary{cursor:pointer;font-family:"LXGW WenKai","LXGW WenKai Screen",-apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif;font-weight:700;color:var(--navy);margin-bottom:6px}
 .options{display:grid;gap:8px;margin:12px 0}
 .opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;color:var(--ink)}
 .opt .k{font-weight:800;color:var(--accent);margin-right:6px}
@@ -102,7 +105,7 @@ select:focus,input:focus{border-color:#7fa8c9;box-shadow:0 0 0 3px rgba(127,168,
 .answer-input{display:flex;gap:8px;margin:12px 0}
 .answer-input input{flex:1;min-width:0}
 .self-box{background:var(--soft);border:1px dashed var(--line);border-radius:12px;padding:12px;margin:12px 0}
-.reveal-answer{font-size:20px;font-weight:700;color:var(--green);white-space:pre-wrap;margin:4px 0 8px;font-family:"Yu Mincho","Hiragino Mincho ProN","Microsoft YaHei",serif}
+.reveal-answer{font-size:20px;font-weight:700;color:var(--green);white-space:pre-wrap;margin:4px 0 8px;font-family:"LXGW WenKai","LXGW WenKai Screen","Yu Mincho","Hiragino Mincho ProN","Microsoft YaHei",serif}
 .feedback{border-radius:12px;padding:11px 12px;margin:12px 0;border:1px solid var(--line);background:#fff}
 .feedback.ok{border-color:#9ed1b8;background:var(--green-bg)}
 .feedback.bad{border-color:#eaada6;background:var(--red-bg)}
@@ -232,8 +235,8 @@ select:focus,input:focus{border-color:#7fa8c9;box-shadow:0 0 0 3px rgba(127,168,
 </main>
 
 <nav class="bottom-nav" aria-label="底部导航">
-  <button data-tab="home" class="on"><span class="nav-icon">✎</span>练习</button>
-  <button data-tab="wrong"><span class="nav-icon">✕</span>错题本<span class="badge" id="wrongBadge2"></span></button>
+  <button data-tab="home" class="on"><span class="nav-icon">○</span>练习</button>
+  <button data-tab="wrong"><span class="nav-icon">×</span>错题本<span class="badge" id="wrongBadge2"></span></button>
   <button data-tab="kps"><span class="nav-icon">◎</span>知识点</button>
 </nav>
 
