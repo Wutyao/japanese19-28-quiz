@@ -178,11 +178,14 @@ select:focus,input:focus{border-color:#7fa8c9;box-shadow:0 0 0 3px rgba(127,168,
       <div class="lesson-quick" id="lessonQuick" aria-label="快速选择课别"></div>
       <label class="check"><input type="checkbox" id="onlyWrong"> 只练错题（配合当前课别/题型筛选）</label>
       <div class="small muted" id="poolInfo"></div>
+      <div class="small muted" id="cycleInfo"></div>
       <div class="home-actions">
         <button class="btn accent" id="startBtn">开始答题</button>
+        <button class="btn green" id="nextCycle" hidden>开始下一轮</button>
         <button class="btn ghost" id="retryWrongHome">重考错题</button>
+        <button class="btn ghost" id="retryLastRound" hidden>重做上一轮</button>
       </div>
-      <div class="tip">题目与解析来自知识点分题版。全部题目均为选择题；答错自动进错题本，答对自动移出。</div>
+      <div class="tip">整轮进度按全部 1146 题计算：同一整轮内已经答过的题不会再次抽到；全部刷完后可开始下一整轮，错题本和累计统计不会清空。</div>
     </div>
 
     <div class="section-head"><h3>功能</h3></div>
@@ -267,6 +270,7 @@ select:focus,input:focus{border-color:#7fa8c9;box-shadow:0 0 0 3px rgba(127,168,
       wrong: {},
       stats: { attempts: 0, correct: 0, byType: {}, byKp: {} },
       settings: { lesson: 'all', type: 'all', count: '20', onlyWrong: false },
+      cycle: { round: 1, seen: {}, history: [] },
       session: null
     };
   }
@@ -279,7 +283,8 @@ select:focus,input:focus{border-color:#7fa8c9;box-shadow:0 0 0 3px rgba(127,168,
       return Object.assign(d, s, {
         wrong: s.wrong || {},
         stats: Object.assign(d.stats, s.stats || {}),
-        settings: Object.assign(d.settings, s.settings || {})
+        settings: Object.assign(d.settings, s.settings || {}),
+        cycle: Object.assign({ round: 1, seen: {}, history: [] }, s.cycle || {})
       });
     } catch (e) { return defaultState(); }
   }
@@ -335,12 +340,17 @@ select:focus,input:focus{border-color:#7fa8c9;box-shadow:0 0 0 3px rgba(127,168,
     root.innerHTML = `<button type="button" data-lesson="all" class="${cur === 'all' ? 'on' : ''}">全部课别</button>` +
       LESSONS.map(l => `<button type="button" data-lesson="${l.no}" class="${String(cur) === String(l.no) ? 'on' : ''}">第${l.no}课</button>`).join('');
   }
+  function cycleTotal() { return (DATA.questions || []).length; }
+  function cycleSeenCount() { return Object.keys((state.cycle && state.cycle.seen) || {}).length; }
+  function allCycleDone() { return cycleSeenCount() >= cycleTotal(); }
   function pool(opts) {
+    const seen = (state.cycle && state.cycle.seen) || {};
     return (DATA.questions || []).filter(q => {
       if (opts.lesson && opts.lesson !== 'all' && q.lesson !== Number(opts.lesson)) return false;
       if (opts.type && opts.type !== 'all' && q.type !== opts.type) return false;
       if (opts.onlyWrong && !state.wrong[q.id]) return false;
       if (opts.kp && q.kp !== opts.kp) return false;
+      if (!opts.onlyWrong && seen[q.id]) return false;
       return true;
     });
   }
@@ -353,7 +363,16 @@ select:focus,input:focus{border-color:#7fa8c9;box-shadow:0 0 0 3px rgba(127,168,
   function updatePoolInfo() {
     const o = currentHomeOpts(); const n = pool(o).length;
     const c = o.count === 'all' ? n : Math.min(Number(o.count), n);
-    $('#poolInfo').textContent = `当前筛选共 ${n} 题，本轮将抽 ${c} 题`;
+    $('#poolInfo').textContent = `${o.onlyWrong ? '当前筛选错题' : '当前筛选未刷'} ${n} 题，本轮将抽 ${c} 题`;
+    const cyc = state.cycle || { round: 1, seen: {}, history: [] };
+    const seen = cycleSeenCount(), total = cycleTotal(), hist = (cyc.history || []).length;
+    $('#cycleInfo').textContent = `整轮进度：第 ${cyc.round || 1} 轮 · 已刷 ${seen} / ${total} 题` +
+      (hist ? ` · 已完成 ${hist} 轮` : '') + (allCycleDone() ? ' · 已全部刷完，可开始下一轮' : '');
+    const next = $('#nextCycle');
+    if (next) {
+      next.hidden = !allCycleDone();
+      next.textContent = `开始第 ${(cyc.round || 1) + 1} 轮`;
+    }
   }
   function renderHome() {
     const s = state.stats; const rate = s.attempts ? Math.round(s.correct / s.attempts * 100) : 0;
@@ -364,6 +383,8 @@ select:focus,input:focus{border-color:#7fa8c9;box-shadow:0 0 0 3px rgba(127,168,
       resume.classList.remove('hidden');
       $('#resumeText').textContent = `上次进行到第 ${ses.idx + 1} / ${ses.ids.length} 题`;
     } else resume.classList.add('hidden');
+    const last = $('#retryLastRound');
+    if (last) last.hidden = !(ses && ses.done && ses.ids && ses.ids.length);
     updatePoolInfo(); updateBadge();
   }
 
@@ -389,7 +410,23 @@ select:focus,input:focus{border-color:#7fa8c9;box-shadow:0 0 0 3px rgba(127,168,
   function startFromHome() {
     const opts = currentHomeOpts();
     if (opts.onlyWrong && !wrongCount()) { toast('当前没有错题'); return; }
+    if (!opts.onlyWrong && allCycleDone()) { toast('全部题目已刷完，请点“开始下一轮”'); return; }
+    if (!opts.onlyWrong && !pool(opts).length) { toast('当前筛选的题已刷完，可切换课别/题型或点“开始下一轮”'); return; }
     startQuiz(opts);
+  }
+  function startNextCycle() {
+    if (!allCycleDone()) { toast('当前整轮还没有刷完'); return; }
+    const c = state.cycle;
+    c.history = (c.history || []).concat({ round: c.round || 1, count: cycleSeenCount(), completedAt: Date.now() });
+    c.history = c.history.slice(-20);
+    c.round = (c.round || 1) + 1;
+    c.seen = {};
+    state.session = null;
+    state.settings.onlyWrong = false;
+    const cb = $('#onlyWrong'); if (cb) cb.checked = false;
+    save(); renderHome();
+    toast(`开始第 ${c.round} 轮`);
+    startFromHome();
   }
   function resume() {
     if (!state.session || state.session.done) { toast('没有可继续的练习'); return; }
@@ -415,6 +452,9 @@ select:focus,input:focus{border-color:#7fa8c9;box-shadow:0 0 0 3px rgba(127,168,
     return false;
   }
   function record(q, correct, user, parts) {
+    if (!state.cycle) state.cycle = { round: 1, seen: {}, history: [] };
+    if (!state.cycle.seen) state.cycle.seen = {};
+    state.cycle.seen[q.id] = Date.now();
     const st = state.stats;
     st.attempts++; if (correct) st.correct++;
     const bump = (obj, key) => { obj[key] = obj[key] || { attempts: 0, correct: 0 }; obj[key].attempts++; if (correct) obj[key].correct++; };
@@ -627,6 +667,11 @@ select:focus,input:focus{border-color:#7fa8c9;box-shadow:0 0 0 3px rgba(127,168,
       active.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {}));
     }
   }
+  function repeatSession() {
+    const s = state.session;
+    if (!s || !s.ids || !s.ids.length) return;
+    startQuiz({ ...(s.opts || {}), ids: s.ids.slice(), count: String(s.ids.length) });
+  }
   function renderResult() {
     const s = state.session; if (!s) { showView('home'); return; }
     const total = s.ids.length;
@@ -634,6 +679,8 @@ select:focus,input:focus{border-color:#7fa8c9;box-shadow:0 0 0 3px rgba(127,168,
     const wrongs = s.answers.map((a, i) => a && !a.correct ? { ...a, q: BY_ID[a.id], idx: i } : null).filter(Boolean);
     const kpMap = {};
     wrongs.forEach(w => { const k = w.q?.kpZh || w.q?.kp || '其他'; kpMap[k] = (kpMap[k] || 0) + 1; });
+    const roundDone = allCycleDone();
+    const canContinue = !roundDone && pool(s.opts || {}).length > 0;
     const kpText = Object.entries(kpMap).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span class="pill red">${esc(k)} ×${n}</span>`).join('') || '<span class="muted">本轮没有错题</span>';
     let html = `<div class="card hero"><div class="result-score">${Math.round(ok / total * 100)}%</div><div class="result-sub">答对 ${ok} / ${total} 题</div></div>`;
     html += `<div class="card"><h3 style="margin:0 0 8px">本轮错题知识点</h3><div>${kpText}</div>`;
@@ -647,9 +694,15 @@ select:focus,input:focus{border-color:#7fa8c9;box-shadow:0 0 0 3px rgba(127,168,
     }
     html += `<div class="btn-row">`;
     if (wrongs.length) html += `<button class="btn accent" id="retryWrong">重考本轮错题</button>`;
-    html += `<button class="btn ghost" id="again">再练一组</button><button class="btn ghost" id="backHome">返回首页</button></div></div>`;
+    if (roundDone) html += `<button class="btn green" id="nextCycleResult">开始第 ${(state.cycle.round || 1) + 1} 轮</button>`;
+    html += `<button class="btn accent" id="retryRound">重做本轮全部（${total}题）</button>`;
+    html += (canContinue ? `<button class="btn ghost" id="again">再练一组（继续未刷题）</button>` : '');
+    html += `<button class="btn ghost" id="backHome">返回首页</button></div></div>`;
+    if (!canContinue && !roundDone) html += '<div class="tip">当前筛选的题已刷完；切换课别/题型继续，或返回首页查看整轮进度。</div>';
     $('#resultCard').innerHTML = html;
     $('#retryWrong')?.addEventListener('click', () => startQuiz({ ids: wrongs.map(w => w.id) }));
+    $('#retryRound')?.addEventListener('click', repeatSession);
+    $('#nextCycleResult')?.addEventListener('click', startNextCycle);
     $('#again')?.addEventListener('click', () => { const o = state.session?.opts || {}; startQuiz(o); });
     $('#backHome')?.addEventListener('click', () => { showView('home'); });
     showViewNoRender('result');
@@ -749,6 +802,8 @@ select:focus,input:focus{border-color:#7fa8c9;box-shadow:0 0 0 3px rgba(127,168,
     $('#startBtn').addEventListener('click', startFromHome);
     $('#resumeBtn').addEventListener('click', resume);
     $('#retryWrongHome').addEventListener('click', () => startQuiz({ onlyWrong: true, lesson: 'all', type: 'all', count: $('#countSelect').value }));
+    $('#retryLastRound')?.addEventListener('click', repeatSession);
+    $('#nextCycle')?.addEventListener('click', startNextCycle);
     $('#quizExit').addEventListener('click', () => { showView('home'); });
     $('#wrongSearch').addEventListener('input', renderWrong);
     $('#kpSearch').addEventListener('input', renderKps);
