@@ -1,0 +1,17 @@
+{
+  "name": "日语答题复习 · 第19–28课",
+  "short_name": "日语答题",
+  "description": "标准日本语第19–28课，按课别/题型刷题，错题本与知识点复盘",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f6fa",
+  "theme_color": "#17324d",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png"}
+  ]
+}
